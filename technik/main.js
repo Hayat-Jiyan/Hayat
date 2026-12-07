@@ -240,11 +240,17 @@
   };
 
   const formatGermanDate = (dateKey) => {
-    const parts = String(dateKey || "").split("-");
-    if (parts.length !== 3) {
+    const parts = String(dateKey || "").split("-").map(Number);
+    if (parts.length !== 3 || parts.some((part) => Number.isNaN(part))) {
       return "";
     }
-    return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    const date = new Date(parts[0], parts[1] - 1, parts[2]);
+    return new Intl.DateTimeFormat("de-DE", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(date);
   };
 
   const getClosureMessage = (item) => {
@@ -306,17 +312,18 @@
     const fromLabel = formatGermanDate(primary.closedFrom);
     const untilLabel = formatGermanDate(primary.closedUntil);
     const reopenLabel = formatGermanDate(primary.reopen);
+    const titleLabel = String(primary.title || "geschlossen").trim();
     const reopenText = reopenLabel
       ? ` Ab dem ${reopenLabel} sind wir wieder für euch da.`
       : "";
-    notice.textContent = `Vom ${fromLabel} bis ${untilLabel} haben wir Betriebsurlaub. In diesem Zeitraum sind keine Reservierungen möglich.${reopenText}`;
+    notice.textContent = `Vom ${fromLabel} bis ${untilLabel} haben wir ${titleLabel}. In diesem Zeitraum sind keine Reservierungen möglich.${reopenText}`;
     notice.hidden = false;
   };
 
   const ensureClosureModalElements = () => {
     let overlay = document.getElementById("closure-overlay");
     let modal = document.getElementById("closure-modal");
-    const needsRebuild = modal && !document.getElementById("closure-image");
+    const needsRebuild = modal && (!document.getElementById("closure-image") || !document.getElementById("closure-reserve"));
 
     if (needsRebuild) {
       overlay?.remove();
@@ -335,7 +342,8 @@
         image: document.getElementById("closure-image"),
         textWrap: document.getElementById("closure-text-wrap"),
         closeBtn: document.getElementById("closure-close"),
-        okBtn: document.getElementById("closure-ok")
+        okBtn: document.getElementById("closure-ok"),
+        reserveBtn: document.getElementById("closure-reserve")
       };
     }
 
@@ -360,7 +368,10 @@
       '<h2 id="closure-title"></h2>' +
       '<p class="closure-text" id="closure-text"></p>' +
       "</div>" +
-      '<button type="button" id="closure-ok" class="primary-button">Verstanden</button>';
+      '<div class="closure-actions">' +
+      '<a href="#reservation" id="closure-reserve" class="primary-button closure-reserve">Tisch reservieren</a>' +
+      '<button type="button" id="closure-ok" class="ghost-button">Verstanden</button>' +
+      "</div>";
 
     document.body.appendChild(overlay);
     document.body.appendChild(modal);
@@ -374,7 +385,8 @@
       image: document.getElementById("closure-image"),
       textWrap: document.getElementById("closure-text-wrap"),
       closeBtn: document.getElementById("closure-close"),
-      okBtn: document.getElementById("closure-ok")
+      okBtn: document.getElementById("closure-ok"),
+      reserveBtn: document.getElementById("closure-reserve")
     };
   };
 
@@ -389,6 +401,7 @@
     const textWrap = nodes.textWrap;
     const closeBtn = nodes.closeBtn;
     const okBtn = nodes.okBtn;
+    const reserveBtn = nodes.reserveBtn;
 
     if (!overlay || !modal) {
       return;
@@ -456,7 +469,10 @@
 
     if (okBtn) {
       okBtn.textContent = "Verstanden";
-      okBtn.hidden = hasPoster;
+    }
+
+    if (reserveBtn) {
+      reserveBtn.hidden = false;
     }
 
     const hideModal = () => {
@@ -491,9 +507,24 @@
         closeBtn.focus();
       }
     }
-    if (okBtn && !hasPoster) {
+    if (reserveBtn) {
+      reserveBtn.onclick = (event) => {
+        event.preventDefault();
+        hideModal();
+        const target = document.getElementById("reservation");
+        if (!target) {
+          return;
+        }
+        window.requestAnimationFrame(() => {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      };
+    }
+    if (okBtn) {
       okBtn.onclick = hideModal;
-      okBtn.focus();
+      if (!hasPoster) {
+        okBtn.focus();
+      }
     }
     overlay.onclick = hideModal;
 
@@ -564,6 +595,20 @@
         card.appendChild(text);
       }
 
+      if (item.closedFrom || item.closedUntil) {
+        const reserveLink = document.createElement("a");
+        reserveLink.className = "news-popup-reserve";
+        reserveLink.href = "#reservation";
+        reserveLink.textContent = "Reservieren";
+        reserveLink.addEventListener("click", () => {
+          newsPopup.hidden = true;
+          if (intervalId) {
+            clearInterval(intervalId);
+          }
+        });
+        card.appendChild(reserveLink);
+      }
+
       newsCards.push(card);
       fragment.appendChild(card);
     });
@@ -632,6 +677,134 @@
         newsPopup.hidden = true;
         if (intervalId) clearInterval(intervalId);
       }, { once: true });
+    }
+  };
+
+  const renderLiveStatus = () => {
+    const heroText = document.querySelector(".hero-text");
+    if (!heroText) {
+      return;
+    }
+
+    let status = document.getElementById("live-status");
+    if (!status) {
+      status = document.createElement("p");
+      status.id = "live-status";
+      status.className = "live-status";
+      const actions = heroText.querySelector(".hero-actions");
+      if (actions) {
+        heroText.insertBefore(status, actions);
+      } else {
+        heroText.appendChild(status);
+      }
+    }
+
+    const now = new Date();
+    const todayKey = getTodayKey();
+    const closure = getReservationClosureForDate(todayKey);
+
+    if (closure && isDateInClosedRange(todayKey, closure)) {
+      const untilLabel = formatGermanDate(closure.closedUntil);
+      const reopenLabel = formatGermanDate(closure.reopen);
+      const titleLabel = String(closure.title || "Geschlossen").trim();
+      status.textContent = reopenLabel
+        ? `${titleLabel} bis ${untilLabel}. Ab ${reopenLabel} wieder geöffnet.`
+        : `${titleLabel}. Heute geschlossen.`;
+      return;
+    }
+
+    const day = now.getDay();
+    if (day === 0 || day === 1) {
+      status.textContent = "Heute Ruhetag. Di–Sa ab 18 Uhr, Küche bis 22 Uhr.";
+      return;
+    }
+
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const opensAt = 18 * 60;
+    const kitchenClosesAt = 22 * 60;
+
+    if (minutes < opensAt) {
+      status.textContent = "Heute ab 18 Uhr geöffnet. Küche bis 22 Uhr.";
+      return;
+    }
+
+    if (minutes < kitchenClosesAt) {
+      status.textContent = "Küche heute bis 22 Uhr offen. Für später bitte kurz anrufen, wenn ihr essen wollt.";
+      return;
+    }
+
+    status.textContent = "Küche hat geschlossen. Für Essen bitte vorher anrufen.";
+  };
+
+  const showReservationConfirm = (details) => {
+    let overlay = document.getElementById("reservation-confirm-overlay");
+    let modal = document.getElementById("reservation-confirm");
+
+    if (!overlay || !modal) {
+      overlay = document.createElement("div");
+      overlay.id = "reservation-confirm-overlay";
+      overlay.className = "closure-overlay";
+      overlay.hidden = true;
+
+      modal = document.createElement("div");
+      modal.id = "reservation-confirm";
+      modal.className = "reservation-confirm";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      modal.setAttribute("aria-labelledby", "reservation-confirm-title");
+      modal.hidden = true;
+      modal.innerHTML =
+        '<button type="button" class="closure-close" id="reservation-confirm-close" aria-label="Schließen">×</button>' +
+        '<p class="closure-eyebrow">Reservierung</p>' +
+        '<h2 id="reservation-confirm-title">Anfrage erfolgreich gestellt</h2>' +
+        '<p class="closure-text">Falls es nicht klappen sollte, melden wir uns.</p>' +
+        '<dl class="reservation-confirm-list" id="reservation-confirm-list"></dl>' +
+        '<button type="button" class="primary-button" id="reservation-confirm-ok">Verstanden</button>';
+
+      document.body.appendChild(overlay);
+      document.body.appendChild(modal);
+    }
+
+    const list = document.getElementById("reservation-confirm-list");
+    if (list) {
+      list.textContent = "";
+      details.forEach((entry) => {
+        if (!entry || !String(entry.value || "").trim()) {
+          return;
+        }
+        const row = document.createElement("div");
+        const term = document.createElement("dt");
+        term.textContent = entry.label;
+        const value = document.createElement("dd");
+        value.textContent = entry.value;
+        row.appendChild(term);
+        row.appendChild(value);
+        list.appendChild(row);
+      });
+    }
+
+    const hide = () => {
+      overlay.hidden = true;
+      modal.hidden = true;
+      document.body.classList.remove("closure-open");
+    };
+
+    overlay.hidden = false;
+    modal.hidden = false;
+    overlay.removeAttribute("hidden");
+    modal.removeAttribute("hidden");
+    document.body.classList.add("closure-open");
+    overlay.onclick = hide;
+    modal.onclick = (event) => event.stopPropagation();
+
+    const closeBtn = document.getElementById("reservation-confirm-close");
+    const okBtn = document.getElementById("reservation-confirm-ok");
+    if (closeBtn) {
+      closeBtn.onclick = hide;
+    }
+    if (okBtn) {
+      okBtn.onclick = hide;
+      okBtn.focus();
     }
   };
 
@@ -832,6 +1005,7 @@
     applyCatalogPricesToHighlights();
     renderClosureModal();
     renderReservationClosureNotice();
+    renderLiveStatus();
     renderSiteNews();
     renderManualReviews();
     initGalleryLightbox();
@@ -1463,6 +1637,11 @@
 
       const now = new Date();
       const currentDate = formatDateForInput(now);
+      if (selectedDate === currentDate && now.getHours() >= 15) {
+        reservationDateInput.setCustomValidity('Online-Reservierungen für heute sind nur bis 15:00 Uhr möglich. Bitte rufen Sie uns an oder wählen Sie einen anderen Tag.');
+        reservationTimeInput.setCustomValidity('');
+        return false;
+      }
       if (selectedDate < currentDate) {
         reservationDateInput.setCustomValidity('Vergangene Tage können nicht reserviert werden.');
         return false;
@@ -1491,8 +1670,8 @@
       const currentDate = formatDateForInput(now);
       const currentHour = now.getHours();
 
-      // Wenn es nach 16 Uhr ist, kann heute nicht mehr reserviert werden
-      if (currentHour >= 16) {
+      // Online-Reservierungen für denselben Tag nur bis 15:00 Uhr
+      if (currentHour >= 15) {
         const tomorrow = new Date(now);
         tomorrow.setDate(tomorrow.getDate() + 1);
         reservationDateInput.min = formatDateForInput(tomorrow);
@@ -1542,12 +1721,38 @@
     };
 
     if (reservationDateInput && reservationTimeInput) {
+      const dateReadout = document.createElement("button");
+      dateReadout.type = "button";
+      dateReadout.id = "res-date-readout";
+      dateReadout.className = "reservation-date-readout";
+      reservationDateInput.classList.add("reservation-date-native");
+      const dateField = document.createElement("div");
+      dateField.className = "reservation-date-field";
+      reservationDateInput.before(dateField);
+      dateField.append(dateReadout, reservationDateInput);
+
+      const updateReservationDateReadout = () => {
+        const selected = reservationDateInput.value;
+        dateReadout.textContent = selected ? formatGermanDate(selected) : "Datum wählen";
+      };
+
+      dateReadout.addEventListener("click", () => {
+        if (typeof reservationDateInput.showPicker === "function") {
+          reservationDateInput.showPicker();
+        } else {
+          reservationDateInput.focus();
+        }
+      });
+
+      updateReservationDateReadout();
       updateReservationConstraints();
       reservationDateInput.addEventListener('input', () => {
+        updateReservationDateReadout();
         updateReservationConstraints();
         updateReservationValidationMessage();
       });
       reservationDateInput.addEventListener('change', () => {
+        updateReservationDateReadout();
         updateReservationConstraints();
         updateReservationValidationMessage();
       });
@@ -1656,8 +1861,24 @@
             data = {};
           }
           if (response.ok && (data.ok === true || response.status === 200)) {
+            const guestsField = document.getElementById("res-guests");
+            const guestsLabel = guestsField && guestsField.selectedOptions && guestsField.selectedOptions[0]
+              ? guestsField.selectedOptions[0].textContent.trim()
+              : "";
+            const dateValue = reservationDateInput ? reservationDateInput.value : "";
+            const timeValue = reservationTimeInput ? reservationTimeInput.value : "";
+            const noteValue = (document.getElementById("res-message") || {}).value || "";
+            showReservationConfirm([
+              { label: "Name", value: (document.getElementById("res-name") || {}).value || "" },
+              { label: "Personen", value: guestsLabel },
+              { label: "Datum", value: formatGermanDate(dateValue) },
+              { label: "Uhrzeit", value: timeValue ? `${timeValue} Uhr` : "" },
+              { label: "Telefon", value: reservationPhoneInput ? reservationPhoneInput.value.trim() : "" },
+              { label: "Anmerkung", value: String(noteValue).trim() }
+            ]);
             formContainer.hidden = true;
             successMessage.hidden = false;
+            successMessage.textContent = "Reservierungsanfrage erfolgreich gestellt. Falls es nicht klappen sollte, melden wir uns.";
           } else {
             const listErrors = Array.isArray(data.errors)
               ? data.errors.map((entry) => entry && entry.message).filter(Boolean)
@@ -1797,9 +2018,7 @@
     };
 
     const updateCurrentLink = () => {
-      // Der scroll-margin-top in CSS ist 124px. Wir nutzen diesen Wert als Schwelle.
-      // Ein kleiner Puffer von 5px macht die Erkennung etwas flexibler.
-      const activeThreshold = 124 + 5; 
+      const activeThreshold = nav.getBoundingClientRect().height + 8; 
       let active = null;
 
       // Iteriere die Links in umgekehrter Reihenfolge, um den untersten (aktuellsten)

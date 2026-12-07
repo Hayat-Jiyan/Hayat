@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
+﻿﻿﻿﻿<!DOCTYPE html>
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" href="assets/logo-hayat.png" sizes="any" />
     <link rel="shortcut icon" href="assets/logo-hayat.png" type="image/png" />
     <link rel="apple-touch-icon" href="assets/logo-hayat.png" />
-    <link rel="preload" href="technik/styles.css?v=20260915-1" as="style" />
+    <link rel="preload" href="technik/styles.css?v=20261207-6" as="style" />
     <style>
       /* Critical CSS inlined to eliminate request chain */
       :root {
@@ -78,7 +78,7 @@
         top: 0;
         z-index: 1200;
         margin: 0;
-        padding: 14px clamp(18px, 3vw, 34px);
+        padding: 7px clamp(18px, 3vw, 34px);
         border-top: 0;
         border-right: 0;
         border-left: 0;
@@ -96,7 +96,7 @@
       }
 
       .site-nav.is-scrolled {
-        background: rgba(251, 246, 238, 0.72);
+        background: rgba(251, 246, 238, 0.97);
         box-shadow: 0 8px 24px rgba(31, 31, 38, 0.06);
         -webkit-backdrop-filter: blur(12px);
         backdrop-filter: blur(12px);
@@ -115,7 +115,7 @@
       .site-nav-logo {
         display: block;
         width: auto;
-        height: clamp(72px, 8vw, 98px);
+        height: clamp(58px, 6.2vw, 74px);
         max-width: 100%;
         aspect-ratio: 1600 / 1026;
         object-fit: contain;
@@ -151,7 +151,7 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        padding: 10px 2px 8px;
+        padding: 6px 2px 5px;
         border-bottom: 2px solid transparent;
         transition: color 0.24s ease, border-color 0.24s ease, transform 0.24s ease;
       }
@@ -339,6 +339,7 @@
 
       body.intro-sequence [data-intro="nav"] {
         transition-duration: 0.9s;
+        transform: none;
       }
 
       body.intro-sequence [data-intro="menu"] {
@@ -463,10 +464,11 @@
         .primary-button, .ghost-button { padding: 11px 18px; font-size: 0.9rem; }
       }
     </style>
-    <link rel="stylesheet" href="technik/styles.css?v=20260915-1" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="technik/styles.css?v=20260915-1" /></noscript>
+    <link rel="stylesheet" href="technik/styles.css?v=20261207-6" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="technik/styles.css?v=20261207-6" /></noscript>
   </head>
   <body>
+    <script>(function(){try{var t=localStorage.getItem("hayat-theme");if(t==="dark"||t==="light"){document.documentElement.setAttribute("data-theme",t);}else if(window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.setAttribute("data-theme","dark");}}catch(e){}})();</script>
     <script>
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.body.classList.add("intro-sequence");
@@ -947,7 +949,7 @@
 
           <div class="reservation-form-wrapper" id="reservation">
             <h3>Reservierung anfragen</h3>
-            <p class="reservation-note">Online-Reservierungen können wir für denselben Tag nur bis 16:00 Uhr berücksichtigen. Für spätere Anfragen am selben Tag rufen Sie uns bitte an. Falls wir gerade nicht ans Telefon gehen können, hinterlassen Sie uns gern eine Nachricht auf dem Anrufbeantworter.</p>
+            <p class="reservation-note">Online-Reservierungen können wir für denselben Tag nur bis 15:00 Uhr berücksichtigen. Für spätere Anfragen am selben Tag rufen Sie uns bitte an. Falls wir gerade nicht ans Telefon gehen können, hinterlassen Sie uns gern eine Nachricht auf dem Anrufbeantworter.</p>
             <div id="reservation-form-container">
               <!-- Formspree versendet an die im Formspree-Konto hinterlegte Zieladresse.
                    Zieladresse dort auf Hayat2007@web.de setzen bzw. bestaetigen. -->
@@ -1103,7 +1105,7 @@
     <!-- Bewertungen zentral in bearbeiten/reviews-data.js pflegen -->
     <script src="bearbeiten/reviews-data.js?v=20260915-1"></script>
     <!-- Neuigkeiten zentral in bearbeiten/news-data.js pflegen -->
-    <script src="bearbeiten/news-data.js?v=20260711-3"></script>
+    <script src="bearbeiten/news-data.js?v=20261207-1"></script>
     <!-- Preise zentral in bearbeiten/prices.js pflegen -->
     <script src="bearbeiten/prices.js?v=20260915-2"></script>
     <aside class="news-popup" id="news-popup" hidden aria-label="Aktuelles">
@@ -1149,7 +1151,7 @@
         <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </button>
-    <script src="technik/site-shared.js?v=20260915-1" defer></script>
-    <script src="technik/main.js?v=20260915-1" defer></script>
+    <script src="technik/site-shared.js?v=20261207-4" defer></script>
+    <script src="technik/main.js?v=20261207-4" defer></script>
   </body>
 </html>

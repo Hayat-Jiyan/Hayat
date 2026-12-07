@@ -35,7 +35,7 @@ html {
 #gallery,
 #contact,
 #reservation {
-  scroll-margin-top: 124px;
+  scroll-margin-top: 90px;
 }
 
 body {
@@ -77,7 +77,7 @@ a {
   top: 0;
   z-index: 1200;
   margin: 0;
-  padding: 14px clamp(18px, 3vw, 34px);
+  padding: 7px clamp(18px, 3vw, 34px);
   border-top: 0;
   border-right: 0;
   border-left: 0;
@@ -95,7 +95,7 @@ a {
 }
 
 .site-nav.is-scrolled {
-  background: rgba(251, 246, 238, 0.72);
+  background: rgba(251, 246, 238, 0.97);
   box-shadow: 0 8px 24px rgba(31, 31, 38, 0.06);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -114,10 +114,20 @@ a {
 .site-nav-logo {
   display: block;
   width: auto;
-  height: clamp(72px, 8vw, 98px);
+  height: clamp(58px, 6.2vw, 74px);
   max-width: 100%;
   aspect-ratio: 1600 / 1026;
   object-fit: contain;
+}
+
+.site-nav::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12px;
+  height: 12px;
+  background: inherit;
 }
 
 .site-nav::after {
@@ -150,7 +160,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 2px 8px;
+  padding: 6px 2px 5px;
   border-bottom: 2px solid transparent;
   transition: color 0.24s ease, border-color 0.24s ease, transform 0.24s ease;
 }
@@ -1608,6 +1618,36 @@ main section:first-of-type {
   line-height: 1.45;
 }
 
+.news-popup-reserve {
+  display: inline-flex;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.news-popup-reserve:hover,
+.news-popup-reserve:focus-visible {
+  background: var(--accent-strong);
+}
+
+.live-status {
+  margin: 0 0 18px;
+  padding: 8px 12px;
+  max-width: 42ch;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(210, 106, 44, 0.28);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
 .news-popup-progress {
   position: absolute;
   bottom: 0;
@@ -1693,7 +1733,7 @@ main section:first-of-type {
   display: block;
   width: 100%;
   height: auto;
-  max-height: calc(100vh - 56px);
+  max-height: calc(100vh - 120px);
   object-fit: contain;
   border-radius: var(--radius-md);
 }
@@ -1712,6 +1752,20 @@ main section:first-of-type {
 
 .closure-modal--poster .primary-button {
   display: none;
+}
+
+.closure-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.closure-modal--poster .closure-reserve {
+  display: inline-flex;
+  min-width: 180px;
+  justify-content: center;
 }
 
 .closure-text-wrap[hidden] {
@@ -1788,6 +1842,58 @@ body.closure-open {
   font-size: 0.95rem;
   line-height: 1.55;
   max-width: 420px;
+}
+
+.reservation-confirm {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2147483647;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 32px 28px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+  text-align: center;
+}
+
+.reservation-confirm[hidden] {
+  display: none !important;
+}
+
+.reservation-confirm h2 {
+  margin: 8px 0 10px;
+  font-family: var(--font-serif);
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
+.reservation-confirm-list {
+  margin: 0 0 18px;
+  text-align: left;
+}
+
+.reservation-confirm-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.reservation-confirm-list dt {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.reservation-confirm-list dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
 }
 
 /* Schwebender "Nach oben"-Button */
@@ -2731,3 +2837,197 @@ body.closure-open {
     height: 34px;
   }
 }
+
+.reservation-date-field {
+  position: relative;
+}
+
+.reservation-date-readout {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reservation-date-readout:hover,
+.reservation-date-readout:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(210, 106, 44, 0.15);
+  outline: none;
+}
+
+.reservation-form-wrapper input.reservation-date-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.theme-toggle {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  margin-left: 8px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  outline: none;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #17130f;
+  --bg-muted: #201a15;
+  --card: #2c241c;
+  --accent: #e39a5c;
+  --accent-strong: #f6c08a;
+  --text: #f6efe6;
+  --text-secondary: #ddd0c0;
+  --muted: #b7a696;
+  --border: rgba(246, 239, 230, 0.14);
+  --shadow-soft: 0 18px 36px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme="dark"] body {
+  background: #17130f;
+}
+
+html[data-theme="dark"] .hero {
+  background:
+    radial-gradient(circle at top left, rgba(227, 154, 92, 0.16), transparent 46%),
+    radial-gradient(circle at 80% 20%, rgba(70, 42, 22, 0.35), transparent 42%),
+    #17130f;
+}
+
+html[data-theme="dark"] .site-nav,
+html[data-theme="dark"] .site-nav.is-scrolled {
+  background: #17130f;
+  border-bottom-color: rgba(246, 239, 230, 0.08);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .live-status {
+  background: rgba(227, 154, 92, 0.12);
+  border-color: rgba(227, 154, 92, 0.28);
+  color: var(--text);
+}
+
+html[data-theme="dark"] .ghost-button {
+  background: transparent;
+  color: var(--text);
+  border-color: rgba(246, 239, 230, 0.22);
+}
+
+html[data-theme="dark"] .about-panel,
+html[data-theme="dark"] .service-card,
+html[data-theme="dark"] .highlight-card,
+html[data-theme="dark"] .review-card,
+html[data-theme="dark"] .visit-info,
+html[data-theme="dark"] .map-placeholder,
+html[data-theme="dark"] .news-popup,
+html[data-theme="dark"] .inquiry-popup,
+html[data-theme="dark"] .closure-modal,
+html[data-theme="dark"] .reservation-confirm {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: var(--shadow-soft);
+}
+
+html[data-theme="dark"] .service-icon {
+  background: rgba(227, 154, 92, 0.12);
+  border-color: rgba(227, 154, 92, 0.28);
+  box-shadow: none;
+  color: var(--accent-strong);
+}
+
+html[data-theme="dark"] .menu {
+  background: transparent;
+}
+
+html[data-theme="dark"] .menu-book {
+  background: #241e18;
+  border-radius: 22px;
+}
+
+html[data-theme="dark"] .menu-book-page {
+  background: #322920;
+  border-color: rgba(246, 239, 230, 0.1);
+  box-shadow: none;
+  color: var(--text);
+}
+
+html[data-theme="dark"] .menu-category-button,
+html[data-theme="dark"] .menu-book-button {
+  background: #241e18;
+  color: var(--text);
+  border-color: rgba(246, 239, 230, 0.12);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .menu-category-button.is-active,
+html[data-theme="dark"] .menu-category-button.is-visible {
+  background: rgba(227, 154, 92, 0.2);
+  color: var(--accent-strong);
+  border-color: rgba(227, 154, 92, 0.4);
+}
+
+html[data-theme="dark"] .reservation-time-option span,
+html[data-theme="dark"] .reservation-date-readout,
+html[data-theme="dark"] input:not([type="radio"]):not([type="checkbox"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: #221c17;
+  color: var(--text);
+  border-color: rgba(246, 239, 230, 0.14);
+}
+
+html[data-theme="dark"] .footer {
+  background: transparent;
+  color: var(--muted);
+  border-top-color: rgba(246, 239, 230, 0.08);
+}
+
+html[data-theme="dark"] .footer-social-link {
+  background: #2c241c;
+  border-color: rgba(246, 239, 230, 0.12);
+}
+
+html[data-theme="dark"] .about-copy p + p {
+  border-top-color: rgba(246, 239, 230, 0.1);
+}
+
+html[data-theme="dark"] .theme-toggle {
+  background: transparent;
+}
+
