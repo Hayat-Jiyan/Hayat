@@ -703,19 +703,35 @@
     const todayKey = getTodayKey();
     const closure = getReservationClosureForDate(todayKey);
 
+    const setStatus = (text, withCall) => {
+      status.replaceChildren(document.createTextNode(text));
+      if (!withCall) {
+        return;
+      }
+      const link = document.createElement("a");
+      link.className = "live-status-call";
+      link.href = "tel:+49202308329";
+      link.setAttribute("aria-label", "Hayat-Jiyan anrufen, +49 202 308329");
+      link.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.7 4.8h2.1c.4 0 .8.3.9.7l.8 3.4c.1.4 0 .8-.3 1.1l-1.4 1.4a14 14 0 0 0 4.5 4.5l1.4-1.4c.3-.3.7-.4 1.1-.3l3.4.8c.4.1.7.5.7.9v2.1c0 .6-.4 1-.9 1.1-1 .2-2 .3-2.9.3C9.6 20.3 3.7 14.4 3.7 7.7c0-1 .1-2 .3-2.9.1-.5.5-.9 1.1-.9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Anrufen</span>';
+      status.append(link);
+    };
+
     if (closure && isDateInClosedRange(todayKey, closure)) {
       const untilLabel = formatGermanDate(closure.closedUntil);
       const reopenLabel = formatGermanDate(closure.reopen);
       const titleLabel = String(closure.title || "Geschlossen").trim();
-      status.textContent = reopenLabel
-        ? `${titleLabel} bis ${untilLabel}. Ab ${reopenLabel} wieder geöffnet.`
-        : `${titleLabel}. Heute geschlossen.`;
+      setStatus(
+        reopenLabel
+          ? `${titleLabel} bis ${untilLabel}. Ab ${reopenLabel} wieder geöffnet.`
+          : `${titleLabel}. Heute geschlossen.`
+      );
       return;
     }
 
     const day = now.getDay();
     if (day === 0 || day === 1) {
-      status.textContent = "Heute Ruhetag. Di–Sa ab 18 Uhr, Küche bis 22 Uhr.";
+      setStatus("Heute Ruhetag. Di–Sa ab 18 Uhr, Küche bis 22 Uhr.");
       return;
     }
 
@@ -724,16 +740,19 @@
     const kitchenClosesAt = 22 * 60;
 
     if (minutes < opensAt) {
-      status.textContent = "Heute ab 18 Uhr geöffnet. Küche bis 22 Uhr.";
+      setStatus("Heute ab 18 Uhr geöffnet. Küche bis 22 Uhr.");
       return;
     }
 
     if (minutes < kitchenClosesAt) {
-      status.textContent = "Küche heute bis 22 Uhr offen. Für später bitte kurz anrufen, wenn ihr essen wollt.";
+      setStatus(
+        "Öffnungszeiten heute: 18:00–00:00 Uhr, Küche bis 22:00 Uhr. Für einen späteren Besuch rufen Sie uns bitte frühzeitig an.",
+        true
+      );
       return;
     }
 
-    status.textContent = "Küche hat geschlossen. Für Essen bitte vorher anrufen.";
+    setStatus("Küche hat geschlossen. Für Essen bitte vorher anrufen.", true);
   };
 
   const showReservationConfirm = (details) => {

@@ -7,22 +7,22 @@
 
   window.SITE_NEWS = [
     {
-      id: "winterurlaub-2026",
-      title: "Winterurlaub",
-      dateLabel: "22.12.2026 – 02.01.2027",
+      id: "betriebsurlaub-winter-2026",
+      title: "Betriebsurlaub",
+      dateLabel: "22.12.2026 – 04.01.2027",
       visibleFrom: "2026-12-01",
       visibleUntil: "2027-01-04",
       modal: true,
       modalDismiss: "never",
       showInNews: true,
-      image: "assets/winterurlaub-2026.jpg",
+      image: "assets/betriebsurlaub-winter-2026.jpg",
       closedFrom: "2026-12-22",
-      closedUntil: "2027-01-02",
+      closedUntil: "2027-01-04",
       reopen: "2027-01-05",
       closureMessage:
-        "In diesem Zeitraum haben wir Winterurlaub (22.12.2026–02.01.2027). Ab dem 05.01.2027 sind wir wieder regulär da. Bitte wählen Sie ein anderes Datum.",
+        "In diesem Zeitraum haben wir Betriebsurlaub (22.12.2026–04.01.2027). Ab dem 05.01.2027 sind wir wieder regulär da. Bitte wählen Sie ein anderes Datum.",
       text:
-        "Vom 22.12.2026 bis 02.01.2027 machen wir Winterurlaub. Ab dem 05.01.2027 sind wir wieder regulär für euch da."
+        "Vom 22.12.2026 bis 04.01.2027 machen wir Betriebsurlaub. Ab dem 05.01.2027 sind wir wieder regulär für euch da."
     },
     {
       id: "betriebsurlaub-2026",
