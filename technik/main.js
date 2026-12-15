@@ -253,6 +253,19 @@
     }).format(date);
   };
 
+  const formatReservationRangeDate = (dateKey) => {
+    const parts = String(dateKey || "").split("-").map(Number);
+    if (parts.length !== 3 || parts.some((part) => Number.isNaN(part))) {
+      return "";
+    }
+    const date = new Date(parts[0], parts[1] - 1, parts[2]);
+    return new Intl.DateTimeFormat("de-DE", {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(date);
+  };
+
   const getClosureMessage = (item) => {
     const customMessage = String(item && item.closureMessage ? item.closureMessage : "").trim();
     if (customMessage) {
@@ -309,14 +322,18 @@
     }
 
     const primary = notices[0];
-    const fromLabel = formatGermanDate(primary.closedFrom);
-    const untilLabel = formatGermanDate(primary.closedUntil);
-    const reopenLabel = formatGermanDate(primary.reopen);
+    const fromLabel = formatReservationRangeDate(primary.closedFrom);
+    const untilLabel = formatReservationRangeDate(primary.closedUntil);
+    const reopenLabel = formatReservationRangeDate(primary.reopen);
     const titleLabel = String(primary.title || "geschlossen").trim();
+    const isHoliday = /betriebsurlaub/i.test(titleLabel);
+    const lead = isHoliday
+      ? `Vom ${fromLabel} bis zum ${untilLabel} machen wir Betriebsurlaub.`
+      : `Vom ${fromLabel} bis zum ${untilLabel} bleibt das Restaurant geschlossen.`;
     const reopenText = reopenLabel
-      ? ` Ab dem ${reopenLabel} sind wir wieder für euch da.`
+      ? ` Ab dem ${reopenLabel} sind wir wieder regulär geöffnet.`
       : "";
-    notice.textContent = `Vom ${fromLabel} bis ${untilLabel} haben wir ${titleLabel}. In diesem Zeitraum sind keine Reservierungen möglich.${reopenText}`;
+    notice.textContent = `${lead} In diesem Zeitraum sind keine Reservierungen möglich.${reopenText}`;
     notice.hidden = false;
   };
 
@@ -1371,6 +1388,24 @@
     let reservationTimeInput = reservationTimeNativeInput;
     const reservationPhoneInput = document.getElementById('res-phone');
 
+    const focusReservationField = (element) => {
+      if (!element || typeof element.focus !== "function") {
+        return;
+      }
+      window.setTimeout(() => {
+        element.focus({ preventScroll: true });
+        const nav = document.querySelector(".site-nav");
+        const navHeight = nav ? nav.getBoundingClientRect().height : 0;
+        const rect = element.getBoundingClientRect();
+        if (rect.top < navHeight + 16 || rect.bottom > window.innerHeight - 20) {
+          window.scrollTo({
+            top: Math.max(0, window.scrollY + rect.top - navHeight - 20),
+            behavior: "smooth"
+          });
+        }
+      }, 0);
+    };
+
     // Zeit-Feld in anklickbare Blöcke umwandeln
     if (false && reservationTimeInput && reservationTimeInput.tagName.toLowerCase() === 'input') {
       const timeContainer = document.createElement('div');
@@ -1485,6 +1520,7 @@
       legend.textContent = "Uhrzeit auswählen";
       fieldset.appendChild(legend);
 
+      let reservationTimeChosen = false;
       const radios = slotTimes.map((time) => {
         const label = document.createElement("label");
         label.className = "reservation-time-option";
@@ -1498,7 +1534,15 @@
         const text = document.createElement("span");
         text.textContent = time;
 
-        radio.addEventListener("change", () => updateReservationValidationMessage());
+        radio.addEventListener("change", () => {
+          updateReservationValidationMessage();
+          const notes = document.getElementById("res-message");
+          const firstChoice = !reservationTimeChosen;
+          reservationTimeChosen = true;
+          if (firstChoice && notes && !notes.value.trim()) {
+            focusReservationField(notes);
+          }
+        });
 
         label.appendChild(radio);
         label.appendChild(text);
@@ -1665,6 +1709,11 @@
         reservationDateInput.setCustomValidity('Vergangene Tage können nicht reserviert werden.');
         return false;
       }
+      if (selectedDate > "2027-12-31") {
+        reservationDateInput.setCustomValidity("Reservierungen sind bis zum 31. Dezember 2027 möglich.");
+        reservationTimeInput.setCustomValidity("");
+        return false;
+      }
       const selectedDateTime = new Date(`${selectedDate}T${selectedTime}`);
       if (Number.isNaN(selectedDateTime.getTime())) {
         reservationTimeInput.setCustomValidity('Bitte wählen Sie eine gültige Uhrzeit.');
@@ -1697,6 +1746,7 @@
       } else {
         reservationDateInput.min = currentDate;
       }
+      reservationDateInput.max = "2027-12-31";
 
       // Vergangene Uhrzeiten für heute in den Blöcken deaktivieren
       if (reservationTimeInput.isSlotPicker) {
@@ -1817,7 +1867,8 @@
       const renderReservationCalendar = () => {
         const minDate = parseDateKey(reservationDateInput.min) || new Date();
         const minMonth = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
-        const maxMonth = shiftMonth(minMonth, 8);
+        const horizonMonth = new Date(2027, 11, 1);
+        const maxMonth = horizonMonth < minMonth ? minMonth : horizonMonth;
         if (!view.year) {
           const selectedDate = parseDateKey(reservationDateInput.value);
           setViewFromDate(selectedDate || minDate);
@@ -1893,7 +1944,11 @@
               reservationDateInput.dispatchEvent(new Event("input", { bubbles: true }));
               reservationDateInput.dispatchEvent(new Event("change", { bubbles: true }));
               closeReservationCalendar();
-              dateReadout.focus();
+              if (!reservationTimeInput.value) {
+                focusReservationField(reservationTimeInput);
+              } else {
+                dateReadout.focus();
+              }
             });
           }
 
@@ -1975,9 +2030,68 @@
         const updateGuestsNote = () => {
           guestsNote.hidden = guestsSelect.value !== "Mehr als 20 Personen";
         };
-        guestsSelect.addEventListener("change", updateGuestsNote);
+        guestsSelect.addEventListener("change", () => {
+          updateGuestsNote();
+          if (guestsSelect.value && !reservationDateInput.value) {
+            focusReservationField(dateReadout);
+          }
+        });
         updateGuestsNote();
       }
+
+      const reservationSteps = [
+        document.getElementById("res-name"),
+        document.getElementById("res-email"),
+        reservationPhoneInput,
+        guestsSelect,
+        dateReadout
+      ].filter(Boolean);
+
+      const stepIsReady = (field) => {
+        if (!(field instanceof HTMLInputElement)) {
+          return true;
+        }
+        field.value = field.value.trim();
+        if (!field.value) {
+          return false;
+        }
+        if (field.minLength > 0 && field.value.length < field.minLength) {
+          return false;
+        }
+        if (field === reservationPhoneInput) {
+          return validateReservationPhone();
+        }
+        return field.checkValidity();
+      };
+
+      reservationForm?.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) {
+          return;
+        }
+        const field = event.target;
+        if (!(field instanceof HTMLInputElement) || !["text", "email", "tel"].includes(field.type)) {
+          return;
+        }
+        const stepIndex = reservationSteps.indexOf(field);
+        if (stepIndex === -1) {
+          return;
+        }
+        event.preventDefault();
+        if (!stepIsReady(field)) {
+          if (field.value.trim()) {
+            field.reportValidity();
+          }
+          return;
+        }
+        if (errorMessage && errorMessage.textContent.includes("Telefonnummer")) {
+          errorMessage.textContent = "";
+          errorMessage.hidden = true;
+        }
+        const nextStep = reservationSteps[stepIndex + 1];
+        if (nextStep) {
+          focusReservationField(nextStep);
+        }
+      });
 
       updateReservationDateReadout();
       updateReservationConstraints();

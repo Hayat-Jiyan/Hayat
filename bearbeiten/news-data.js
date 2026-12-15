@@ -20,9 +20,9 @@
       closedUntil: "2027-01-04",
       reopen: "2027-01-05",
       closureMessage:
-        "In diesem Zeitraum haben wir Betriebsurlaub (22.12.2026–04.01.2027). Ab dem 05.01.2027 sind wir wieder regulär da. Bitte wählen Sie ein anderes Datum.",
+        "In diesem Zeitraum machen wir Betriebsurlaub, vom 22. Dezember 2026 bis zum 4. Januar 2027. Ab dem 5. Januar 2027 sind wir wieder regulär geöffnet. Bitte wählen Sie ein anderes Datum.",
       text:
-        "Vom 22.12.2026 bis 04.01.2027 machen wir Betriebsurlaub. Ab dem 05.01.2027 sind wir wieder regulär für euch da."
+        "Vom 22. Dezember 2026 bis zum 4. Januar 2027 machen wir Betriebsurlaub. Ab dem 5. Januar 2027 sind wir wieder regulär geöffnet."
     },
     {
       id: "betriebsurlaub-2026",
