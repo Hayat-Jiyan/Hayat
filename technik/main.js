@@ -1721,7 +1721,10 @@
       }
 
       validateReservationDateTime();
+      refreshReservationCalendar();
     };
+
+    let refreshReservationCalendar = () => {};
 
     const updateReservationValidationMessage = () => {
       if (!errorMessage) {
@@ -1743,25 +1746,238 @@
       const dateReadout = document.createElement("button");
       dateReadout.type = "button";
       dateReadout.id = "res-date-readout";
-      dateReadout.className = "reservation-date-readout";
+      dateReadout.className = "reservation-date-readout is-empty";
+      dateReadout.setAttribute("aria-haspopup", "dialog");
+      dateReadout.setAttribute("aria-expanded", "false");
+      const dateLabel = document.createElement("span");
+      dateLabel.textContent = "Datum wählen";
+      const dateChevron = document.createElement("span");
+      dateChevron.className = "reservation-date-chevron";
+      dateChevron.setAttribute("aria-hidden", "true");
+      dateReadout.append(dateLabel, dateChevron);
+
       reservationDateInput.classList.add("reservation-date-native");
       const dateField = document.createElement("div");
       dateField.className = "reservation-date-field";
       reservationDateInput.before(dateField);
-      dateField.append(dateReadout, reservationDateInput);
+
+      const calendar = document.createElement("div");
+      calendar.className = "reservation-calendar";
+      calendar.hidden = true;
+      calendar.setAttribute("role", "dialog");
+      calendar.setAttribute("aria-label", "Datum wählen");
+      calendar.innerHTML =
+        '<div class="reservation-calendar-head">' +
+          '<button type="button" class="reservation-calendar-nav" data-cal="prev" aria-label="Vorheriger Monat">‹</button>' +
+          '<strong data-cal="title"></strong>' +
+          '<button type="button" class="reservation-calendar-nav" data-cal="next" aria-label="Nächster Monat">›</button>' +
+        "</div>" +
+        '<div class="reservation-calendar-weekdays" aria-hidden="true">' +
+          "<span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>" +
+        "</div>" +
+        '<div class="reservation-calendar-grid" data-cal="grid"></div>' +
+        '<ul class="reservation-calendar-legend" data-cal="legend"></ul>';
+
+      dateField.append(dateReadout, reservationDateInput, calendar);
+
+      const calendarTitle = calendar.querySelector("[data-cal='title']");
+      const calendarGrid = calendar.querySelector("[data-cal='grid']");
+      const calendarLegend = calendar.querySelector("[data-cal='legend']");
+      const calendarPrev = calendar.querySelector("[data-cal='prev']");
+      const calendarNext = calendar.querySelector("[data-cal='next']");
+      const monthFormatter = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" });
+      const view = { year: 0, month: 0 };
+
+      const parseDateKey = (dateKey) => {
+        const parts = String(dateKey || "").split("-").map(Number);
+        if (parts.length !== 3 || parts.some((part) => Number.isNaN(part))) {
+          return null;
+        }
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      };
+
+      const shiftMonth = (date, amount) => new Date(date.getFullYear(), date.getMonth() + amount, 1);
+
+      const setViewFromDate = (date) => {
+        view.year = date.getFullYear();
+        view.month = date.getMonth();
+      };
 
       const updateReservationDateReadout = () => {
         const selected = reservationDateInput.value;
-        dateReadout.textContent = selected ? formatGermanDate(selected) : "Datum wählen";
+        dateLabel.textContent = selected ? formatGermanDate(selected) : "Datum wählen";
+        dateReadout.classList.toggle("is-empty", !selected);
+      };
+
+      const closeReservationCalendar = () => {
+        calendar.hidden = true;
+        dateReadout.setAttribute("aria-expanded", "false");
+      };
+
+      const renderReservationCalendar = () => {
+        const minDate = parseDateKey(reservationDateInput.min) || new Date();
+        const minMonth = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+        const maxMonth = shiftMonth(minMonth, 8);
+        if (!view.year) {
+          const selectedDate = parseDateKey(reservationDateInput.value);
+          setViewFromDate(selectedDate || minDate);
+        }
+        const currentMonth = new Date(view.year, view.month, 1);
+        if (currentMonth < minMonth) {
+          setViewFromDate(minMonth);
+        }
+        if (currentMonth > maxMonth) {
+          setViewFromDate(maxMonth);
+        }
+
+        calendarTitle.textContent = monthFormatter.format(new Date(view.year, view.month, 1));
+        calendarPrev.disabled = view.year === minMonth.getFullYear() && view.month === minMonth.getMonth();
+        calendarNext.disabled = view.year === maxMonth.getFullYear() && view.month === maxMonth.getMonth();
+
+        const todayKey = getTodayKey();
+        const selectedKey = reservationDateInput.value;
+        const firstWeekday = (new Date(view.year, view.month, 1).getDay() + 6) % 7;
+        const daysInMonth = new Date(view.year, view.month + 1, 0).getDate();
+        calendarGrid.textContent = "";
+        const closureLabels = new Set();
+
+        for (let blank = 0; blank < firstWeekday; blank += 1) {
+          const spacer = document.createElement("span");
+          spacer.className = "reservation-day is-outside";
+          calendarGrid.appendChild(spacer);
+        }
+
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const date = new Date(view.year, view.month, day);
+          const dateKey = formatDateForInput(date);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "reservation-day";
+          button.textContent = String(day);
+          const closure = getReservationClosureForDate(dateKey);
+          const closureTitle = closure ? String(closure.title || "geschlossen").trim() : "";
+          let reason = "";
+
+          if (dateKey < reservationDateInput.min) {
+            button.classList.add("is-past");
+            button.disabled = true;
+            reason = "Vergangene Tage können nicht reserviert werden.";
+          } else if (closure) {
+            button.classList.add("is-holiday");
+            button.disabled = true;
+            reason = closureTitle || "geschlossen";
+            closureLabels.add(reason);
+          } else if (isRestDay(dateKey)) {
+            button.classList.add("is-rest");
+            button.disabled = true;
+            reason = "Ruhetag";
+          }
+
+          if (dateKey === todayKey) {
+            button.classList.add("is-today");
+          }
+          if (dateKey && dateKey === selectedKey) {
+            button.classList.add("is-selected");
+            button.setAttribute("aria-current", "date");
+          }
+
+          const spokenDate = formatGermanDate(dateKey);
+          button.setAttribute("aria-label", reason ? `${spokenDate}, ${reason}` : spokenDate);
+          if (reason) {
+            button.title = reason;
+          }
+
+          if (!button.disabled) {
+            button.addEventListener("click", () => {
+              reservationDateInput.value = dateKey;
+              reservationDateInput.dispatchEvent(new Event("input", { bubbles: true }));
+              reservationDateInput.dispatchEvent(new Event("change", { bubbles: true }));
+              closeReservationCalendar();
+              dateReadout.focus();
+            });
+          }
+
+          calendarGrid.appendChild(button);
+        }
+
+        calendarLegend.textContent = "";
+        const legendItems = [
+          { className: "is-rest", label: "Ruhetag (Sonntag und Montag)" }
+        ];
+        closureLabels.forEach((label) => {
+          legendItems.push({ className: "is-holiday", label: label });
+        });
+        legendItems.forEach((item) => {
+          const entry = document.createElement("li");
+          const swatch = document.createElement("span");
+          swatch.className = `reservation-calendar-swatch ${item.className}`;
+          swatch.setAttribute("aria-hidden", "true");
+          entry.append(swatch, document.createTextNode(item.label));
+          calendarLegend.appendChild(entry);
+        });
+      };
+
+      refreshReservationCalendar = () => {
+        if (!calendar.hidden) {
+          renderReservationCalendar();
+        }
+      };
+
+      const openReservationCalendar = () => {
+        const selectedDate = parseDateKey(reservationDateInput.value);
+        const minDate = parseDateKey(reservationDateInput.min) || new Date();
+        setViewFromDate(selectedDate || minDate);
+        renderReservationCalendar();
+        calendar.hidden = false;
+        dateReadout.setAttribute("aria-expanded", "true");
       };
 
       dateReadout.addEventListener("click", () => {
-        if (typeof reservationDateInput.showPicker === "function") {
-          reservationDateInput.showPicker();
+        if (calendar.hidden) {
+          openReservationCalendar();
         } else {
-          reservationDateInput.focus();
+          closeReservationCalendar();
         }
       });
+
+      calendarPrev.addEventListener("click", () => {
+        const previous = shiftMonth(new Date(view.year, view.month, 1), -1);
+        setViewFromDate(previous);
+        renderReservationCalendar();
+      });
+
+      calendarNext.addEventListener("click", () => {
+        const next = shiftMonth(new Date(view.year, view.month, 1), 1);
+        setViewFromDate(next);
+        renderReservationCalendar();
+      });
+
+      calendar.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeReservationCalendar();
+          dateReadout.focus();
+        }
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!dateField.contains(event.target)) {
+          closeReservationCalendar();
+        }
+      });
+
+      const guestsSelect = document.getElementById("res-guests");
+      if (guestsSelect) {
+        const guestsNote = document.createElement("p");
+        guestsNote.className = "reservation-guests-note";
+        guestsNote.hidden = true;
+        guestsNote.textContent = "Für mehr als 20 Personen stimmen wir die Reservierung telefonisch mit Ihnen ab.";
+        guestsSelect.after(guestsNote);
+        const updateGuestsNote = () => {
+          guestsNote.hidden = guestsSelect.value !== "Mehr als 20 Personen";
+        };
+        guestsSelect.addEventListener("change", updateGuestsNote);
+        updateGuestsNote();
+      }
 
       updateReservationDateReadout();
       updateReservationConstraints();
@@ -2024,7 +2240,14 @@
       return;
     }
 
+    let lastActiveLink = null;
+    const navScroller = navLinks[0].parentElement;
+
     const setCurrentLink = (activeLink) => {
+      if (activeLink === lastActiveLink) {
+        return;
+      }
+      lastActiveLink = activeLink;
       navLinks.forEach((link) => {
         const isCurrent = link === activeLink;
         link.classList.toggle("is-current", isCurrent);
@@ -2034,6 +2257,20 @@
           link.removeAttribute("aria-current");
         }
       });
+
+      if (!navScroller || navScroller.scrollWidth <= navScroller.clientWidth + 1) {
+        return;
+      }
+
+      if (!activeLink) {
+        navScroller.scrollTo({ left: 0, behavior: "smooth" });
+        return;
+      }
+
+      const parentRect = navScroller.getBoundingClientRect();
+      const linkRect = activeLink.getBoundingClientRect();
+      const delta = linkRect.left - parentRect.left - (parentRect.width - linkRect.width) / 2;
+      navScroller.scrollTo({ left: Math.max(0, navScroller.scrollLeft + delta), behavior: "smooth" });
     };
 
     const updateCurrentLink = () => {
